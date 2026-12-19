@@ -17,7 +17,7 @@ export default function About() {
           <div>
             <p className={aboutProse}>
               I build <em>Agentic AI systems</em> and the architecture that lets them run in
-              production—FastAPI services, vector stores, model-serving pipelines, and the
+              production: FastAPI services, vector stores, model-serving pipelines, and the
               orchestration layer that ties them together.
             </p>
             <p className={aboutProse}>
@@ -26,7 +26,7 @@ export default function About() {
               real load, real cost.
             </p>
             <p className={aboutProse}>
-              I work best when the problem is concrete—extracting structure from messy industrial
+              I work best when the problem is concrete: extracting structure from messy industrial
               data, replacing brittle workflows with agentic pipelines, or making a slow inference
               path five times faster.
             </p>

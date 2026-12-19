@@ -26,14 +26,14 @@ export default function Projects() {
                     href={p.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`${p.name} — ${p.italic} (opens in new tab)`}
+                    aria-label={`${p.name}: ${p.italic} (opens in new tab)`}
                   >
                     <span className={cn(monoMeta, "pt-1.5 text-xs normal-case")} aria-hidden="true">
                       {p.n}
                     </span>
                     <div className="max-[900px]:col-span-1">
                       <h3 className="mb-2 font-serif text-[32px] font-light leading-[1.05] tracking-tight [font-variation-settings:'SOFT'_50] [&_em]:italic [&_em]:text-muted [&_em]:[font-variation-settings:'SOFT'_100,'WONK'_1]">
-                        {p.name} <em>— {p.italic}</em>
+                        {p.name}: <em>{p.italic}</em>
                       </h3>
                       <p className="m-0 max-w-[36ch] text-pretty text-[15px] text-ink-soft">
                         {p.blurb}

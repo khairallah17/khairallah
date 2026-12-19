@@ -64,6 +64,29 @@
   }
 }
 
+/* Dark theme: same tokens, new values. `data-theme` is set on <html> before first
+   paint by the script in app/layout.tsx (system preference unless the user chose one). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #121110;
+  --color-bg-2: #1b1a17;
+  --color-ink: #ece9e2;
+  --color-ink-soft: #c8c4ba;
+  --color-muted: #8f8a80;
+  --color-rule: #34322d;
+  --color-rule-soft: #262521;
+  --color-accent: oklch(0.72 0.12 45);
+  --color-pulse: #5fae70;
+  --color-code-bg: #1b1a16;
+  --color-code-fg: #e8e6df;
+}
+
 @layer base {
   *,
   *::before,
@@ -105,5 +128,303 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Blog post prose: styles for the Markdown-rendered HTML              */
+/* (rendered by lib/posts.ts: remark-gfm, KaTeX, rehype-pretty-code)  */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .post-prose {
+    color: var(--color-ink-soft);
+    font-size: 17px;
+    line-height: 1.75;
+    overflow-wrap: break-word;
+  }
+
+  .post-prose > :first-child {
+    margin-top: 0;
+  }
+
+  .post-prose p,
+  .post-prose ul,
+  .post-prose ol,
+  .post-prose table,
+  .post-prose blockquote {
+    margin: 0 0 1.4em;
+    text-wrap: pretty;
+  }
+
+  .post-prose h2,
+  .post-prose h3,
+  .post-prose h4 {
+    color: var(--color-ink);
+    font-family: var(--font-serif), serif;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    scroll-margin-top: 96px;
+  }
+
+  .post-prose h2 {
+    margin: 2.8em 0 0.8em;
+    font-size: 30px;
+  }
+
+  .post-prose h3 {
+    margin: 2.2em 0 0.6em;
+    font-size: 22px;
+  }
+
+  .post-prose h4 {
+    margin: 1.8em 0 0.5em;
+    font-size: 18px;
+    font-family: var(--font-sans), sans-serif;
+    font-weight: 600;
+  }
+
+  .post-prose .heading-anchor {
+    margin-left: 0.4em;
+    color: var(--color-rule);
+    font-family: var(--font-mono), monospace;
+    font-size: 0.7em;
+    opacity: 0;
+    transition: opacity 0.2s, color 0.2s;
+  }
+
+  .post-prose :is(h2, h3, h4):hover .heading-anchor,
+  .post-prose .heading-anchor:focus-visible {
+    opacity: 1;
+  }
+
+  .post-prose .heading-anchor:hover {
+    color: var(--color-accent);
+  }
+
+  .post-prose strong {
+    color: var(--color-ink);
+    font-weight: 600;
+  }
+
+  .post-prose a:not(.heading-anchor) {
+    color: var(--color-ink);
+    border-bottom: 1px solid color-mix(in oklch, var(--color-accent) 45%, transparent);
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .post-prose a:not(.heading-anchor):hover {
+    color: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+
+  .post-prose ul,
+  .post-prose ol {
+    padding-left: 1.4em;
+  }
+
+  .post-prose ul {
+    list-style: disc;
+  }
+
+  .post-prose ol {
+    list-style: decimal;
+  }
+
+  .post-prose li {
+    margin: 0.35em 0;
+    padding-left: 0.2em;
+  }
+
+  .post-prose li::marker {
+    color: var(--color-muted);
+  }
+
+  .post-prose li > :is(ul, ol) {
+    margin: 0.35em 0 0;
+  }
+
+  .post-prose blockquote {
+    border-left: 2px solid var(--color-accent);
+    padding: 0.1em 0 0.1em 1.4em;
+    color: var(--color-ink);
+    font-family: var(--font-serif), serif;
+    font-size: 21px;
+    font-style: italic;
+    font-weight: 300;
+    line-height: 1.5;
+  }
+
+  .post-prose blockquote > :last-child {
+    margin-bottom: 0;
+  }
+
+  .post-prose hr {
+    margin: 3.5em auto;
+    border: 0;
+    width: 64px;
+    height: 1px;
+    background: var(--color-rule);
+  }
+
+  .post-prose img {
+    margin: 2.2em auto;
+    border: 1px solid var(--color-rule-soft);
+    border-radius: 6px;
+    background: #fff;
+    height: auto;
+  }
+
+  [data-theme="dark"] .post-prose img {
+    filter: brightness(0.88);
+    border-color: var(--color-rule);
+  }
+
+  /* Code blocks sit on a near-black page in dark mode: outline them */
+  [data-theme="dark"] .post-prose pre {
+    box-shadow: inset 0 0 0 1px var(--color-rule-soft);
+  }
+
+  .post-prose .post-figure {
+    margin: 2.2em 0;
+  }
+
+  .post-prose .post-figure img {
+    margin: 0 auto;
+  }
+
+  .post-prose figcaption {
+    margin-top: 0.9em;
+    color: var(--color-muted);
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /* Tables (GFM) scroll horizontally instead of breaking the layout */
+  .post-prose table {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+
+  .post-prose th,
+  .post-prose td {
+    border-bottom: 1px solid var(--color-rule);
+    padding: 0.6em 1em;
+    text-align: left;
+  }
+
+  .post-prose th {
+    color: var(--color-ink);
+    font-family: var(--font-mono), monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Inline code */
+  .post-prose :not(pre) > code {
+    border: 1px solid var(--color-rule-soft);
+    border-radius: 4px;
+    background: var(--color-bg-2);
+    padding: 0.12em 0.36em;
+    color: var(--color-ink);
+    font-family: var(--font-mono), monospace;
+    font-size: 0.84em;
+  }
+
+  /* Code blocks (rehype-pretty-code + Shiki) */
+  .post-prose figure[data-rehype-pretty-code-figure] {
+    position: relative;
+    margin: 2em 0;
+  }
+
+  .post-prose pre {
+    overflow-x: auto;
+    border-radius: 8px;
+    background: var(--color-code-bg);
+    padding: 1.4em 0;
+    color: var(--color-code-fg);
+    font-family: var(--font-mono), monospace;
+    font-size: 13.5px;
+    line-height: 1.7;
+    tab-size: 4;
+  }
+
+  .post-prose pre > code {
+    display: grid;
+    min-width: max-content;
+  }
+
+  .post-prose pre [data-line] {
+    padding: 0 1.5em;
+  }
+
+  .post-prose pre [data-highlighted-line] {
+    background: rgb(255 255 255 / 0.06);
+    box-shadow: inset 2px 0 0 var(--color-accent);
+  }
+
+  /* Language label in the top-right corner, e.g. "python" */
+  .post-prose pre[data-language]:not([data-language="plaintext"])::before {
+    content: attr(data-language);
+    position: absolute;
+    top: 0.7em;
+    right: 7.2em;
+    color: rgb(232 230 223 / 0.4);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .post-prose .code-copy {
+    position: absolute;
+    top: 0.55em;
+    right: 0.6em;
+    border: 1px solid rgb(232 230 223 / 0.15);
+    border-radius: 999px;
+    padding: 0.2em 0.8em;
+    color: rgb(232 230 223 / 0.6);
+    font-family: var(--font-mono), monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity 0.2s, color 0.2s, border-color 0.2s;
+  }
+
+  .post-prose figure:hover .code-copy,
+  .post-prose .code-copy:focus-visible {
+    opacity: 1;
+  }
+
+  .post-prose .code-copy:hover {
+    border-color: rgb(232 230 223 / 0.4);
+    color: var(--color-code-fg);
+  }
+
+  @media (hover: none) {
+    .post-prose .code-copy {
+      opacity: 1;
+    }
+  }
+
+  /* Math (KaTeX) */
+  .post-prose .katex {
+    color: var(--color-ink);
+    font-size: 1.08em;
+  }
+
+  .post-prose .katex-display {
+    margin: 1.8em 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.4em 0;
   }
 }

@@ -25,7 +25,7 @@ export default function Footer() {
   return (
     <footer className="border-t border-rule py-8 font-mono text-[11px] tracking-widest text-muted uppercase">
       <Shell className="flex flex-wrap items-center justify-between gap-4">
-        <p className="m-0">© 2026 — Mohammed Khairallah</p>
+        <p className="m-0">© 2026 · Mohammed Khairallah</p>
         <p className="m-0 tabular-nums">
           Paris · <time suppressHydrationWarning>{time || "—"}</time> CET
         </p>

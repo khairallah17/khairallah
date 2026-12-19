@@ -1,12 +1,13 @@
 # Khairallah — Portfolio (Next.tsx)
 
-Minimalist editorial portfolio with a blog, built with **Next.tsx 14 (App Router, TypeScript)**, React 18, and plain CSS.
+Minimalist editorial portfolio with a blog, built with **Next.js 14 (App Router, TypeScript)**, React 18, and Tailwind CSS v4.
 
 ## Stack
 
-- Next.tsx 14 (App Router, **TypeScript**)
+- Next.js 14 (App Router, **TypeScript**)
 - React 18
-- Plain CSS (no Tailwind, no UI lib)
+- Tailwind CSS v4 (design tokens in `app/globals.css`)
+- Blog: Markdown files rendered at build time with unified (remark-gfm, remark-math → KaTeX, rehype-pretty-code → Shiki)
 - Google Fonts: Fraunces · Inter · JetBrains Mono
 
 ## Getting started
@@ -32,37 +33,52 @@ Deploys cleanly to **Vercel** (zero config), Netlify, or any Node host.
 ```
 app/
   layout.tsx           # Root layout, fonts, metadata
-  globals.css        # Design tokens + all styles
+  globals.css          # Tailwind theme tokens + blog prose styles (.post-prose)
   page.tsx             # Home (hero, about, projects, skills, writing teaser, contact)
   blog/
-    page.tsx           # Blog index
-    [slug]/page.tsx    # Single post (dynamic route)
+    page.tsx           # Blog index (newest first)
+    [slug]/page.tsx    # Single post: statically generated from content/posts
 components/
-  Header.tsx          # Sticky header + nav
-  Hero.tsx            # Hero w/ animated headline + CTA buttons
-  Marquee.tsx         # Auto-scrolling keyword band
-  About.tsx           # About + facts
-  Projects.tsx        # Selected work list (animated rule rows)
-  Skills.tsx          # Skills grid
-  BlogTeaser.tsx      # Last 3 posts on the home page
-  Contact.tsx         # CTAs (Cal.com, Upwork) + contact tiles
-  Footer.tsx          # Footer w/ live clock
-  Reveal.tsx          # IntersectionObserver-based reveal-on-scroll
+  Header, Hero, Marquee, About, Projects, Skills, BlogTeaser, Contact, Footer, Reveal
+  blog/
+    TableOfContents.tsx  # Sticky "On this page" with active-section highlight
+    PostEnhancements.tsx # Copy buttons on code blocks
+content/
+  posts/*.md           # Blog posts (file name = URL slug)
+public/
+  blog/<slug>/         # Images used by posts
+lib/
+  posts.ts             # Reads + renders posts (front matter, Markdown, math, code, TOC)
 types/
-  content.ts          # Project, Post, SkillsRecord types
+  content.ts           # Project, Post*, TocItem, SkillsRecord types
 data/
-  projects.tsx
-  skills.tsx
-  posts.tsx            # Both index entries + full post bodies
+  projects.ts
+  skills.ts
 ```
 
-## Adding a new blog post
+## Writing a blog post
 
-1. Open `data/posts.tsx`.
-2. Add a new entry to the `POSTS` array (top of the file) — this drives the index.
-3. Add the matching full content to `POSTS_DB`, keyed by `slug`. Supported block types: `p`, `h2`, `quote`, `code`, `ul`.
+Create `content/posts/my-post.md`. It will be served at `/blog/my-post`.
 
-Inline markdown: `**bold**` and `*italic*` inside `p` and `ul` work out of the box.
+```md
+---
+title: "Linear regression,"          # the upright part of the title
+titleItalic: "from scratch"          # optional, rendered in italic after it
+date: 2026-06-03
+tag: Machine Learning                # shown on the index
+tags: [machine-learning, python]     # shown under the post
+description: "One or two sentences: used as the lede, the index excerpt and the meta description."
+---
+
+## 1. First section
+```
+
+Reading time and the table of contents (from `##` and `###` headings) are generated automatically. Supported:
+
+- **GitHub-flavoured Markdown**: tables, task lists, strikethrough, autolinks.
+- **Math** with KaTeX: inline `$\theta_0$` and display blocks `$$ … $$`.
+- **Code** highlighted by Shiki at build time; add `{2,4-5}` after the language to highlight lines (e.g. ```` ```python {3} ````).
+- **Images**: put them in `public/blog/<slug>/` and reference `/blog/<slug>/file.png`. An italic line directly under an image becomes its caption.
 
 ## Adding your portrait
 
@@ -82,7 +98,7 @@ Drop your image in `public/` (e.g. `public/portrait.jpg`) and uncomment the `<Po
 npm run typecheck
 ```
 
-Fully typed: `types/content.ts` defines `Project`, `PostFull`, `PostBlock`, and `SkillsRecord`. Data files import these types.
+Fully typed: `types/content.ts` defines `Project`, `PostFrontmatter`, `PostSummary`, `PostFull`, `TocItem`, and `SkillsRecord`.
 
 ## License
 

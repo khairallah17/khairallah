@@ -11,29 +11,35 @@ export type Project = {
 
 export type SkillsRecord = Record<string, string[]>;
 
-export type PostBlock =
-  | { type: "p"; text: string }
-  | { type: "h2"; text: string }
-  | { type: "quote"; text: string }
-  | { type: "code"; text: string }
-  | { type: "ul"; items: string[] };
-
-export type PostFull = {
-  date: string;
-  tag: string;
-  read: string;
+/** Front matter of a Markdown file in content/posts */
+export type PostFrontmatter = {
   title: string;
-  titleItalic: string;
-  lede: string;
-  body: PostBlock[];
+  titleItalic?: string;
+  date: string | Date;
+  tag: string;
+  tags?: string[];
+  description: string;
 };
 
-export type PostSummary = {
+export type PostMeta = {
   slug: string;
+  /** Display format: "2026.06.03" */
   date: string;
   title: string;
   titleItalic: string;
-  excerpt: string;
+  description: string;
   tag: string;
+  tags: string[];
   read: string;
 };
+
+export type PostSummary = PostMeta & {
+  /** Description, shortened: used on /blog */
+  excerpt: string;
+  /** Plain-text opening lines of the post body: used on the home page teaser */
+  extract: string;
+};
+
+export type TocItem = { id: string; text: string; depth: 2 | 3 };
+
+export type PostFull = PostMeta & { html: string; toc: TocItem[] };

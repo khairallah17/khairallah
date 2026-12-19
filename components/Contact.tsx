@@ -2,6 +2,7 @@ import Reveal from "@/components/Reveal";
 import Shell from "@/components/layout/Shell";
 import { btn, btnGhost, ctaRow, monoMeta, sectionTitle } from "@/lib/ui";
 import { cn } from "@/lib/cn";
+import { SHOW_UPWORK } from "@/lib/site";
 
 const LINKS = [
   { label: "Cal.com", href: "https://cal.com/khairallah", text: "/khairallah" },
@@ -51,14 +52,16 @@ export default function Contact() {
             >
               Book a 1–1 call <span className="arrow" aria-hidden="true">→</span>
             </a>
-            <a
-              className={btnGhost}
-              href="https://upwork.com/freelancers/khairallahmohammed"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Hire on Upwork
-            </a>
+            {SHOW_UPWORK && (
+              <a
+                className={btnGhost}
+                href="https://upwork.com/freelancers/khairallahmohammed"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Hire on Upwork
+              </a>
+            )}
           </div>
         </Reveal>
 

@@ -3,167 +3,156 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { POSTS_DB } from "@/data/posts";
+import PostEnhancements from "@/components/blog/PostEnhancements";
+import TableOfContents from "@/components/blog/TableOfContents";
+import { getAllPosts, getPost, getPostSlugs } from "@/lib/posts";
 import { toIsoDate } from "@/lib/dates";
-import type { PostBlock } from "@/types/content";
-import type { ReactNode } from "react";
 import { monoMeta, sectionTitle, shell } from "@/lib/ui";
 import { cn } from "@/lib/cn";
+import "katex/dist/katex.min.css";
 
 type PageProps = {
   params: { slug: string };
 };
 
+export const dynamicParams = false;
+
 export function generateStaticParams(): PageProps["params"][] {
-  return Object.keys(POSTS_DB).map((slug) => ({ slug }));
+  return getPostSlugs().map((slug) => ({ slug }));
 }
 
-export function generateMetadata({ params }: PageProps): Metadata {
-  const post = POSTS_DB[params.slug];
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const post = await getPost(params.slug);
   if (!post) return { title: "Post not found" };
+  const title = `${post.title} ${post.titleItalic}`.trim();
   return {
-    title: `${post.title} ${post.titleItalic}`,
-    description: post.lede,
+    title,
+    description: post.description,
+    keywords: post.tags,
+    openGraph: {
+      type: "article",
+      title,
+      description: post.description,
+      publishedTime: toIsoDate(post.date),
+      tags: post.tags,
+    },
   };
 }
 
-const proseH2 =
-  "mt-14 mb-4 font-serif text-[28px] font-normal tracking-tight first:mt-0";
-const proseP = "mb-5 text-[17px] leading-[1.7] text-ink-soft text-pretty last:mb-0 [&_strong]:font-medium [&_strong]:text-ink";
-const proseQuote =
-  "my-8 border-l-2 border-accent py-1 pl-6 font-serif text-[22px] font-light leading-normal text-ink italic";
-const prosePre =
-  "my-8 overflow-x-auto rounded bg-code-bg p-6 font-mono text-[13px] leading-relaxed text-code-fg";
-const proseUl = "mb-6 list-disc pl-5 [&_li]:mb-1.5 [&_li]:text-[17px] [&_li]:leading-[1.7] [&_li]:text-ink-soft";
-
-function renderInline(text: string, keyBase = ""): ReactNode[] {
-  const parts: ReactNode[] = [];
-  let i = 0;
-  let key = 0;
-
-  while (i < text.length) {
-    if (text.slice(i, i + 2) === "**") {
-      const end = text.indexOf("**", i + 2);
-      if (end > -1) {
-        parts.push(<strong key={`${keyBase}-${key++}`}>{text.slice(i + 2, end)}</strong>);
-        i = end + 2;
-        continue;
-      }
-    }
-    if (text[i] === "*") {
-      const end = text.indexOf("*", i + 1);
-      if (end > -1) {
-        parts.push(<em key={`${keyBase}-${key++}`}>{text.slice(i + 1, end)}</em>);
-        i = end + 1;
-        continue;
-      }
-    }
-    let next = text.length;
-    const boldStart = text.indexOf("**", i);
-    if (boldStart > -1) next = Math.min(next, boldStart);
-    const emStart = text.indexOf("*", i);
-    if (emStart > -1) next = Math.min(next, emStart);
-    parts.push(<span key={`${keyBase}-${key++}`}>{text.slice(i, next)}</span>);
-    i = next;
-  }
-
-  return parts;
-}
-
-function PostBody({ blocks }: { blocks: PostBlock[] }) {
-  return (
-    <>
-      {blocks.map((block, index) => {
-        switch (block.type) {
-          case "p":
-            return (
-              <p key={index} className={proseP}>
-                {renderInline(block.text, `p${index}`)}
-              </p>
-            );
-          case "h2":
-            return (
-              <h2 key={index} className={proseH2}>
-                {block.text}
-              </h2>
-            );
-          case "quote":
-            return (
-              <blockquote key={index} className={proseQuote}>
-                {block.text}
-              </blockquote>
-            );
-          case "code":
-            return (
-              <pre key={index} className={prosePre}>
-                <code className="bg-transparent p-0 text-inherit">{block.text}</code>
-              </pre>
-            );
-          case "ul":
-            return (
-              <ul key={index} className={proseUl}>
-                {block.items.map((item, itemIndex) => (
-                  <li key={itemIndex}>{renderInline(item, `ul${index}-${itemIndex}`)}</li>
-                ))}
-              </ul>
-            );
-          default:
-            return null;
-        }
-      })}
-    </>
-  );
-}
-
-export default function PostPage({ params }: PageProps) {
-  const post = POSTS_DB[params.slug];
+export default async function PostPage({ params }: PageProps) {
+  const post = await getPost(params.slug);
   if (!post) notFound();
+
+  // Posts are sorted newest first: "newer" is the previous entry.
+  const all = getAllPosts();
+  const index = all.findIndex((p) => p.slug === post.slug);
+  const newer = index > 0 ? all[index - 1] : null;
+  const older = index < all.length - 1 ? all[index + 1] : null;
 
   return (
     <>
       <Header />
       <main id="main-content">
-        <article className={cn(shell, "mx-auto max-w-[720px] py-20 pb-[120px]")}>
-          <nav aria-label="Post">
-            <Link
-              className="mb-14 inline-flex items-center gap-2 font-mono text-xs tracking-widest text-muted uppercase transition-colors duration-200 hover:text-accent"
-              href="/blog"
-            >
-              ← All writing
-            </Link>
-          </nav>
+        <div
+          className={cn(
+            shell,
+            "grid gap-16 py-20 pb-[120px] xl:grid-cols-[minmax(0,720px)_240px] xl:justify-center"
+          )}
+        >
+          <article className="min-w-0">
+            <nav aria-label="Post">
+              <Link
+                className="mb-14 inline-flex items-center gap-2 font-mono text-xs tracking-widest text-muted uppercase transition-colors duration-200 hover:text-accent"
+                href="/blog"
+              >
+                ← All writing
+              </Link>
+            </nav>
 
-          <header>
-            <p className={cn(monoMeta, "mb-6 flex gap-5 [&_.tag]:text-accent")}>
-              <time dateTime={toIsoDate(post.date)}>{post.date}</time>
-              <span className="tag">{post.tag}</span>
-              <span>{post.read} read</span>
-            </p>
-            <h1
+            <header>
+              <p className={cn(monoMeta, "mb-6 flex flex-wrap gap-5")}>
+                <time dateTime={toIsoDate(post.date)}>{post.date}</time>
+                <span className="text-accent">{post.tag}</span>
+                <span>{post.read} read</span>
+              </p>
+              <h1
+                className={cn(
+                  sectionTitle,
+                  "mb-8 text-[clamp(40px,5.5vw,68px)] leading-[1.02] tracking-[-0.025em]"
+                )}
+              >
+                {post.title} <em>{post.titleItalic}</em>
+              </h1>
+              <p className="mb-12 font-serif text-[22px] font-light leading-normal text-ink-soft text-pretty">
+                {post.description}
+              </p>
+            </header>
+
+            <div
+              id="post-body"
+              className="post-prose"
+              dangerouslySetInnerHTML={{ __html: post.html }}
+            />
+            <PostEnhancements targetId="post-body" />
+
+            {post.tags.length > 0 && (
+              <ul className="m-0 mt-16 flex list-none flex-wrap gap-2 p-0" aria-label="Tags">
+                {post.tags.map((tag) => (
+                  <li key={tag}>
+                    <Link
+                      href={`/blog?q=${encodeURIComponent(tag)}`}
+                      className="block rounded-full border border-rule px-3 py-1 font-mono text-[11px] tracking-wide text-muted transition-colors duration-200 hover:border-ink hover:text-ink"
+                    >
+                      #{tag}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {(newer || older) && (
+              <nav
+                aria-label="More posts"
+                className="mt-16 grid gap-6 border-t border-rule pt-8 sm:grid-cols-2"
+              >
+                {older ? (
+                  <Link href={`/blog/${older.slug}`} className="group/nav block">
+                    <span className={monoMeta}>← Older</span>
+                    <span className="mt-2 block font-serif text-xl font-light leading-snug transition-colors duration-200 group-hover/nav:text-accent">
+                      {older.title} <em className="italic text-muted">{older.titleItalic}</em>
+                    </span>
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                {newer && (
+                  <Link href={`/blog/${newer.slug}`} className="group/nav block sm:text-right">
+                    <span className={monoMeta}>Newer →</span>
+                    <span className="mt-2 block font-serif text-xl font-light leading-snug transition-colors duration-200 group-hover/nav:text-accent">
+                      {newer.title} <em className="italic text-muted">{newer.titleItalic}</em>
+                    </span>
+                  </Link>
+                )}
+              </nav>
+            )}
+
+            <footer
               className={cn(
-                sectionTitle,
-                "mb-8 text-[clamp(40px,5.5vw,68px)] leading-[1.02] tracking-[-0.025em]"
+                monoMeta,
+                "mt-16 flex items-center justify-between border-t border-rule pt-8 [&_a]:transition-colors [&_a]:duration-200 [&_a:hover]:text-accent"
               )}
             >
-              {post.title} <em>{post.titleItalic}</em>
-            </h1>
-            <p className="mb-12 font-serif text-[22px] font-light leading-normal text-ink-soft text-pretty">
-              {post.lede}
-            </p>
-          </header>
+              <Link href="/blog">← Back to writing</Link>
+              <a href="#main-content">Top ↑</a>
+            </footer>
+          </article>
 
-          <PostBody blocks={post.body} />
-
-          <footer
-            className={cn(
-              monoMeta,
-              "mt-20 flex items-center justify-between border-t border-rule pt-8 [&_a]:transition-colors [&_a]:duration-200 [&_a:hover]:text-accent"
-            )}
-          >
-            <Link href="/blog">← Back to writing</Link>
-            <Link href="/#top">Top ↑</Link>
-          </footer>
-        </article>
+          {post.toc.length > 2 && (
+            <aside className="hidden xl:block">
+              <TableOfContents items={post.toc} />
+            </aside>
+          )}
+        </div>
       </main>
       <Footer />
     </>

@@ -4,6 +4,7 @@ import Marquee from "@/components/Marquee";
 import Shell from "@/components/layout/Shell";
 import { btn, btnGhost, ctaRow } from "@/lib/ui";
 import { cn } from "@/lib/cn";
+import { SHOW_UPWORK } from "@/lib/site";
 
 export default function Hero() {
   return (
@@ -57,7 +58,7 @@ export default function Hero() {
           </h1>
           <p className="mb-10 max-w-[620px] text-pretty text-[19px] leading-normal text-ink-soft [&_em]:font-serif [&_em]:italic">
             I architect <em>Agentic AI</em> systems and ML infrastructure for enterprise workflows.
-            From high-performance FastAPI microservices to containerized model pipelines—I design
+            From high-performance FastAPI microservices to containerized model pipelines, I design
             the seam where intelligent systems meet production reality.
           </p>
           <div className={ctaRow}>
@@ -72,14 +73,16 @@ export default function Hero() {
             <Link className={btnGhost} href="/#work">
               Selected work
             </Link>
-            <a
-              className={btnGhost}
-              href="https://upwork.com/freelancers/khairallahmohammed"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Hire on Upwork <span className="arrow" aria-hidden="true">→</span>
-            </a>
+            {SHOW_UPWORK && (
+              <a
+                className={btnGhost}
+                href="https://upwork.com/freelancers/khairallahmohammed"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Hire on Upwork <span className="arrow" aria-hidden="true">→</span>
+              </a>
+            )}
             <p
               className={cn(
                 "inline-flex animate-float items-center gap-2 rounded-full border border-rule px-3 py-1.5 font-mono text-[11px] tracking-widest text-muted uppercase"
