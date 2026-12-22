@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Shell from "@/components/layout/Shell";
 import ThemeToggle from "@/components/ThemeToggle";
+import ScrollProgress from "@/components/ScrollProgress";
 
 const NAV_ITEMS = [
   { href: "/#about", num: "01", label: "About" },
@@ -43,6 +44,7 @@ export default function Header() {
           <ThemeToggle />
         </div>
       </Shell>
+      <ScrollProgress />
     </header>
   );
 }

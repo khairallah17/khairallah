@@ -19,7 +19,7 @@ import { toString } from "hast-util-to-string";
 import { toString as mdastToString } from "mdast-util-to-string";
 import type { Element, Root } from "hast";
 import type { Root as MdRoot } from "mdast";
-import type { PostFrontmatter, PostFull, PostSummary, TocItem } from "@/types/content";
+import type { PostFrontmatter, PostFull, PostSegment, PostSummary, PostWidget, TocItem } from "@/types/content";
 
 const POSTS_DIR = path.join(process.cwd(), "content", "posts");
 const WORDS_PER_MINUTE = 220;
@@ -125,8 +125,45 @@ function rehypeFigures() {
   };
 }
 
+/**
+ * A fenced block with the language `widget` becomes an interactive figure:
+ *
+ *   ```widget cost-surface key=value
+ *   optional text fallback (e.g. the original ASCII diagram)
+ *   ```
+ *
+ * The block is swapped for a `<!--widget:N-->` marker; renderMarkdown then splits the
+ * HTML on those markers so the page can render React components between HTML chunks.
+ * Runs before rehype-pretty-code, so widget blocks are never highlighted as code.
+ */
+function rehypeWidgets(widgets: PostWidget[]) {
+  return () => (tree: Root) => {
+    visit(tree, "element", (node: Element, index, parent) => {
+      if (node.tagName !== "pre" || !parent || index === undefined) return;
+      const code = node.children.find((c): c is Element => c.type === "element" && c.tagName === "code");
+      const classes = (code?.properties?.className as string[] | undefined) ?? [];
+      if (!code || !classes.includes("language-widget")) return;
+
+      const meta = String((code.data as { meta?: string } | undefined)?.meta ?? "").trim();
+      const [name, ...rest] = meta.split(/\s+/);
+      if (!name) throw new Error("widget block without a name");
+      const props = Object.fromEntries(
+        rest.map((kv) => {
+          const [k, ...v] = kv.split("=");
+          return [k, v.join("=") || "true"];
+        })
+      );
+      const fallback = toString(code).replace(/\n$/, "");
+
+      widgets.push({ name, props, fallback: fallback || undefined });
+      parent.children[index] = { type: "comment", value: `widget:${widgets.length - 1}` };
+    });
+  };
+}
+
 async function renderMarkdown(markdown: string) {
   const toc: TocItem[] = [];
+  const widgets: PostWidget[] = [];
   const file = await unified()
     .use(remarkParse)
     .use(remarkGfm)
@@ -140,6 +177,7 @@ async function renderMarkdown(markdown: string) {
       content: { type: "text", value: "#" },
     })
     .use(rehypeKatex)
+    .use(rehypeWidgets(widgets))
     .use(rehypePrettyCode, {
       theme: "vitesse-dark",
       keepBackground: false,
@@ -150,7 +188,16 @@ async function renderMarkdown(markdown: string) {
     .use(rehypeStringify)
     .process(markdown);
 
-  return { html: String(file), toc };
+  // Split the HTML on widget markers: [html, widget, html, widget, html ...]
+  const segments: PostSegment[] = [];
+  String(file)
+    .split(/<!--widget:(\d+)-->/)
+    .forEach((part, i) => {
+      if (i % 2 === 1) segments.push({ type: "widget", ...widgets[Number(part)] });
+      else if (part.trim()) segments.push({ type: "html", html: part });
+    });
+
+  return { segments, toc };
 }
 
 function readSource(slug: string) {
@@ -192,6 +239,6 @@ export const getAllPosts = cache((): PostSummary[] =>
 export const getPost = cache(async (slug: string): Promise<PostFull | null> => {
   if (!getPostSlugs().includes(slug)) return null;
   const { meta, content } = readSource(slug);
-  const { html, toc } = await renderMarkdown(content);
-  return { ...meta, html, toc };
+  const { segments, toc } = await renderMarkdown(content);
+  return { ...meta, segments, toc };
 });

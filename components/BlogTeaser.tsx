@@ -21,10 +21,10 @@ export default function BlogTeaser() {
   return (
     <section id="writing" aria-labelledby="writing-heading" className={sectionPadding}>
       <Shell>
-        <SectionHead num="04" title="Recent" italic="writing." id="writing-heading" />
+        <SectionHead num="04" title="Recent" italic="writing." id="writing-heading" label="References" />
         <Reveal>
           <ul className="m-0 list-none border-t border-rule p-0">
-            {recent.map((p) => (
+            {recent.map((p, i) => (
               <li key={p.slug} className="list-none">
                 <Link className={teaserLink} href={`/blog/${p.slug}`}>
                   <time className={cn(monoMeta, "max-[899px]:col-span-2")} dateTime={toIsoDate(p.date)}>
@@ -32,6 +32,9 @@ export default function BlogTeaser() {
                   </time>
                   <div className="min-w-0">
                     <h3 className="m-0 font-serif text-[26px] font-light leading-tight tracking-tight [&_em]:italic [&_em]:text-muted [&_em]:[font-variation-settings:'SOFT'_100,'WONK'_1]">
+                      <span className="mr-2.5 align-[0.35em] font-mono text-xs tracking-normal text-accent not-italic">
+                        [{i + 1}]
+                      </span>
                       {p.title} <em>{p.titleItalic}</em>
                     </h3>
                     {p.extract && (

@@ -7,6 +7,8 @@ export type Project = {
   year: string;
   role: string;
   href: string;
+  /** Stages of the system, drawn as an animated pipeline */
+  pipeline?: string[];
 };
 
 export type SkillsRecord = Record<string, string[]>;
@@ -42,4 +44,14 @@ export type PostSummary = PostMeta & {
 
 export type TocItem = { id: string; text: string; depth: 2 | 3 };
 
-export type PostFull = PostMeta & { html: string; toc: TocItem[] };
+/** An interactive figure embedded in a post (see rehypeWidgets in lib/posts.ts). */
+export type PostWidget = {
+  name: string;
+  props: Record<string, string>;
+  /** Text inside the fenced block, e.g. the original ASCII diagram */
+  fallback?: string;
+};
+
+export type PostSegment = { type: "html"; html: string } | ({ type: "widget" } & PostWidget);
+
+export type PostFull = PostMeta & { segments: PostSegment[]; toc: TocItem[] };

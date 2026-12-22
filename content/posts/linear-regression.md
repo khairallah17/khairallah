@@ -15,7 +15,7 @@ As a car accumulates kilometers, its fuel efficiency changes and so does what yo
 
 Turns out, yes. And the math behind it is simpler than you'd think.
 
-I decided to take a dataset of cars their mileage and diesel costs and build a model from scratch that learns the relationship between the two. No ML libraries, no shortcuts. Just raw math and Python.
+I decided to take a dataset of cars (their mileage and diesel costs) and build a model from scratch that learns the relationship between the two. No ML libraries, no shortcuts. Just raw math and Python.
 
 This is what I learned along the way.
 
@@ -25,17 +25,17 @@ This is what I learned along the way.
 
 Linear regression boils down to one simple idea: **draw the best possible straight line through your data**.
 
-We assume the relationship between mileage and diesel cost is linear meaning as one goes up, the other changes at a constant rate. That line is described by:
+We assume the relationship between mileage and diesel cost is linear, meaning as one goes up, the other changes at a constant rate. That line is described by:
 
 $$
 \hat{y} = \theta_0 + \theta_1 \cdot x
 $$
 
 Where:
-- $x$ is the input the car's mileage in km
+- $x$ is the input: the car's mileage in km
 - $\hat{y}$ is the predicted diesel cost
-- $\theta_0$ is the **intercept** the baseline cost when mileage is zero
-- $\theta_1$ is the **slope** how much the cost changes for each additional km
+- $\theta_0$ is the **intercept**: the baseline cost when mileage is zero
+- $\theta_1$ is the **slope**: how much the cost changes for each additional km
 
 In code, every prediction is just one line:
 
@@ -45,7 +45,7 @@ y_pred = theta0 + (theta1 * x_train)
 
 ### The Cost Function
 
-To measure how well our line fits the data, we need a way to quantify the error. For each data point, the error is the difference between what the model predicted and what the actual value is called a **residual**:
+To measure how well our line fits the data, we need a way to quantify the error. For each data point, the error is the difference between what the model predicted and what the actual value is. That difference is called a **residual**:
 
 $$
 e_i = \hat{y}_i - y_i
@@ -57,22 +57,27 @@ $$
 RSS = \sum_{i=1}^{m} (\hat{y}_i - y_i)^2
 $$
 
-Dividing by the number of samples $m$ gives the **Mean Squared Error (MSE)** the function we want to minimise:
+Dividing by the number of samples $m$ gives the **Mean Squared Error (MSE)**, the function we want to minimise:
 
 $$
 MSE = \frac{1}{m} \sum_{i=1}^{m} (\hat{y}_i - y_i)^2
 $$
 
-The goal of training is to find the values of $\theta_0$ and $\theta_1$ that make this number as small as possible.
+The goal of training is to find the values of $\theta_0$ and $\theta_1$ that make this number as small as possible. Try it by hand on the real dataset: drag the two parameters and watch every residual, its square and the MSE respond.
 
-![MSE Cost Surface](/blog/linear-regression/cost_surface.png)
-_The MSE cost surface as a function of θ₀ and θ₁ training is the process of finding the lowest point._
+```widget regression-playground
+```
+
+Every pair $(\theta_0, \theta_1)$ has an MSE, so the cost is a surface over the parameter plane. Training is the process of finding its lowest point:
+
+```widget cost-surface
+```
 
 ---
 
 ## 3. Gradient Descent
 
-We can't just guess $\theta_0$ and $\theta_1$. Instead, we use an algorithm called **gradient descent** it starts at zero and nudges the parameters little by little in the direction that reduces the error.
+We can't just guess $\theta_0$ and $\theta_1$. Instead, we use an algorithm called **gradient descent**: it starts at zero and nudges the parameters little by little in the direction that reduces the error.
 
 Think of it like walking downhill in the dark. You can't see the bottom, but you can feel which direction is downward and take a small step. Repeat that enough times, and you'll reach the lowest point.
 
@@ -88,7 +93,7 @@ $$
 \frac{\partial MSE}{\partial \theta_1} = \frac{2}{m} \sum_{i=1}^{m} (\hat{y}_i - y_i) \cdot x_i
 $$
 
-These tell us the slope of the error surface at our current position. We then move in the **opposite direction** by subtracting a fraction of the gradient controlled by the **learning rate** $\alpha$:
+These tell us the slope of the error surface at our current position. We then move in the **opposite direction** by subtracting a fraction of the gradient, controlled by the **learning rate** $\alpha$:
 
 $$
 \theta_0 := \theta_0 - \alpha \cdot \frac{\partial MSE}{\partial \theta_0}
@@ -127,18 +132,18 @@ def gradient_descent(x_train, y_train, iterations, lr=0.01):
 
 The learning rate $\alpha$ is one of the most important hyperparameters:
 
-- **Too large**: the updates overshoot the minimum the model diverges and never converges
+- **Too large**: the updates overshoot the minimum, and the model diverges instead of converging
 - **Too small**: training works but takes many more iterations than necessary
 - **Just right**: smooth, steady descent toward the minimum
 
-![Learning Rate Comparison](/blog/linear-regression/learning_rate.png)
-_Effect of different learning rates on convergence speed and stability._
+```widget convergence model=linear variant=rates
+```
 
 ---
 
 ## 4. Data Normalisation
 
-Before training, I ran into a problem: mileage values go up to 240,000 km. Feed numbers that large directly into gradient descent and the gradients explode the algorithm overshoots and never converges.
+Before training, I ran into a problem: mileage values go up to 240,000 km. Feed numbers that large directly into gradient descent and the gradients explode: the algorithm overshoots and never converges.
 
 The reason is that large input values cause large partial derivatives, which in turn cause large parameter updates. The model becomes unstable.
 
@@ -159,7 +164,7 @@ def normalize(x_train):
     return (x_train - mean) / std
 ```
 
-After normalisation, all input values sit in a small, stable range typically between $-3$ and $3$ — making gradient descent behave predictably.
+After normalisation, all input values sit in a small, stable range, typically between $-3$ and $3$, which makes gradient descent behave predictably.
 
 ### What Does the Distribution Look Like?
 
@@ -172,8 +177,8 @@ def density_curve(X):
     plt.show()
 ```
 
-![Density Curve](/blog/linear-regression/density_curve.png)
-_Density curve of the normalised mileage values a smooth S-curve confirms the data is well-distributed._
+```widget normalisation
+```
 
 This is one of those steps that feels like a technicality until you skip it and watch your training blow up.
 
@@ -199,7 +204,7 @@ def RSS(y_pred, y_train):
 
 ### Root Mean Squared Error (RMSE)
 
-RSS is hard to interpret on its own because it scales with the dataset size. RMSE brings it back to the same units as the target variable in this case, the cost of diesel:
+RSS is hard to interpret on its own because it scales with the dataset size. RMSE brings it back to the same units as the target variable: in this case, the cost of diesel:
 
 $$
 RMSE = \sqrt{\frac{RSS}{m}}
@@ -214,7 +219,7 @@ If RMSE is 200, it means the model's predictions are off by an average of 200 un
 
 ### R² Coefficient of Determination
 
-R² tells you how much of the variation in the target is explained by your model. It compares the model's error (RSS) against the error of a naive baseline always predicting the mean:
+R² tells you how much of the variation in the target is explained by your model. It compares the model's error (RSS) against the error of a naive baseline that always predicts the mean:
 
 $$
 TSS = \sum_{i=1}^{m} (y_i - \bar{y})^2
@@ -237,6 +242,11 @@ def evaluate(y_pred, y_train, mse_history):
 - $R^2 = 0$ → the model does no better than always predicting the mean
 - $R^2 < 0$ → the model is actively worse than the baseline
 
+All three cases on the real data:
+
+```widget regression-playground mode=metrics
+```
+
 ---
 
 ## 6. Visualising the Results
@@ -255,8 +265,8 @@ def plot_results(ax, X, y_pred, y_train):
     ax.set_ylabel("price")
 ```
 
-![Regression Line](/blog/linear-regression/regression_line.png)
-_The fitted regression line (blue) over the actual data points (red). The closer the points cluster around the line, the better the fit._
+```widget regression-playground mode=fit
+```
 
 ### The Convergence Curve
 
@@ -269,8 +279,8 @@ def plot_errors_convergence(ax, mse):
     ax.set_ylabel("mean squared error")
 ```
 
-![Convergence Curve](/blog/linear-regression/convergence.png)
-_MSE over 1000 epochs. The rapid drop followed by a plateau is the signature of a well-tuned gradient descent._
+```widget convergence model=linear
+```
 
 If the curve never flattens, you need more iterations. If it oscillates wildly, your learning rate is too high.
 
@@ -297,21 +307,21 @@ def get_params():
         return json.loads(f.read())
 ```
 
-This separation matters. Training is expensive and happens once. Prediction is lightweight and happens on demand. Keeping them apart mirrors how real ML systems are structured train offline, serve online.
+This separation matters. Training is expensive and happens once. Prediction is lightweight and happens on demand. Keeping them apart mirrors how real ML systems are structured: train offline, serve online.
 
 ---
 
 ## 8. Takeaways
 
-Building a model without any ML library forces you to understand every step. You can't just call `.fit()` and move on you have to know why normalisation matters, what gradient descent is actually doing, and what your evaluation metrics are really measuring.
+Building a model without any ML library forces you to understand every step. You can't just call `.fit()` and move on; you have to know why normalisation matters, what gradient descent is actually doing, and what your evaluation metrics are really measuring.
 
 The gap between reading about an algorithm and implementing it is where the real learning happens. Theory gives you the formula. Code makes you confront every assumption hidden inside it.
 
 A few things that stuck with me:
 
-- **Normalisation is not optional** it's what makes the algorithm stable, not a nice-to-have
-- **The learning rate is more art than science** you feel it out through trial and error
-- **R² puts everything in context** a low RMSE means nothing if the baseline is just as good
+- **Normalisation is not optional**: it's what makes the algorithm stable, not a nice-to-have
+- **The learning rate is more art than science**: you feel it out through trial and error
+- **R² puts everything in context**: a low RMSE means nothing if the baseline is just as good
 - **Separating train and predict early** makes your code cleaner and your thinking clearer
 
 ---

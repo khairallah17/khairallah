@@ -1,20 +1,27 @@
 import Reveal from "@/components/Reveal";
 import Shell from "@/components/layout/Shell";
 import SectionHead from "@/components/ui/SectionHead";
+import Figure from "@/components/science/Figure";
+import LossLandscape from "@/components/science/LossLandscape";
 import { aboutProse, colLabel, sectionPadding } from "@/lib/ui";
-import { cn } from "@/lib/cn";
+
+const FACTS = [
+  ["School", "42 Paris"],
+  ["Experience", "4+ years writing software"],
+  ["Stack", "Python / TS / C++"],
+  ["Method", "Ship → measure → revise"],
+  ["Languages", "EN · FR · AR"],
+] as const;
 
 export default function About() {
   return (
     <section id="about" aria-labelledby="about-heading" className={sectionPadding}>
       <Shell>
-        <SectionHead num="01" title="About," italic="briefly." id="about-heading" />
-        <Reveal
-          stagger
-          className="grid items-start gap-6 max-[900px]:gap-6 md:grid-cols-[200px_1fr_1fr] md:gap-10"
-        >
+        <SectionHead num="01" title="About," italic="briefly." id="about-heading" label="Introduction" />
+        <div className="grid items-start gap-12 md:grid-cols-[200px_1fr] md:gap-10 xl:grid-cols-[200px_1fr_minmax(0,440px)]">
           <p className={colLabel}>Profile</p>
-          <div>
+
+          <Reveal stagger>
             <p className={aboutProse}>
               I build <em>Agentic AI systems</em> and the architecture that lets them run in
               production: FastAPI services, vector stores, model-serving pipelines, and the
@@ -30,28 +37,41 @@ export default function About() {
               data, replacing brittle workflows with agentic pipelines, or making a slow inference
               path five times faster.
             </p>
-          </div>
-          <dl className="flex flex-col gap-4">
-            {[
-              ["School", "42 Paris"],
-              ["Years", "4+ writing software"],
-              ["Stack", "Python / TS / C++"],
-              ["Method", "Ship → measure → revise"],
-              ["Languages", "EN · FR · AR"],
-            ].map(([label, value], i, arr) => (
-              <div
-                key={label}
-                className={cn(
-                  "grid grid-cols-[90px_1fr] gap-4 border-t border-rule-soft py-3.5 font-mono text-xs",
-                  i === arr.length - 1 && "border-b border-rule-soft"
-                )}
-              >
-                <dt className="tracking-widest text-muted uppercase">{label}</dt>
-                <dd className="m-0 text-ink">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </Reveal>
+
+            {/* Table 1: the facts, typeset like a paper's parameter table */}
+            <table className="mt-10 w-full max-w-[560px] border-collapse font-mono text-xs">
+              <caption className="mb-3 text-left text-[13px] font-sans text-muted caption-top">
+                <span className="mr-1.5 font-mono text-[11px] tracking-widest text-ink uppercase">Table 1</span>
+                Parameters of the author.
+              </caption>
+              <tbody className="border-y border-ink">
+                {FACTS.map(([label, value]) => (
+                  <tr key={label} className="border-b border-rule-soft last:border-b-0">
+                    <th scope="row" className="w-[120px] py-3 pr-4 text-left font-normal tracking-widest text-muted uppercase">
+                      {label}
+                    </th>
+                    <td className="py-3 text-ink">{value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Reveal>
+
+          <Reveal className="md:col-start-2 xl:col-start-auto">
+            <Figure
+              n="2"
+              plotClassName="aspect-square"
+              caption={
+                <>
+                  Two optimisers (SGD with momentum) descending Himmelblau&rsquo;s function from random
+                  starts. Crosses mark its four minima. How I think about most problems.
+                </>
+              }
+            >
+              <LossLandscape />
+            </Figure>
+          </Reveal>
+        </div>
       </Shell>
     </section>
   );

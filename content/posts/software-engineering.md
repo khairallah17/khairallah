@@ -8,7 +8,7 @@ description: "Software engineering is bigger than writing code: where the discip
 ---
 
 ## 1. Introduction
-Software engineering is a crucial discipline that underpins the development of the software systems essential for our modern world. From simple applications to complex global systems, software engineering involves much more than coding—it encompasses project management, design, maintenance, and ethical considerations. This blog will introduce you to the world of software engineering, its history, the necessity of this field, and the differences between software engineering and computer science. We will also explore what makes good software, the process of professional software development, and the ethical responsibilities that come with being a software engineer.
+Software engineering is a crucial discipline that underpins the development of the software systems essential for our modern world. From simple applications to complex global systems, software engineering involves much more than coding: it encompasses project management, design, maintenance, and ethical considerations. This blog will introduce you to the world of software engineering, its history, the necessity of this field, and the differences between software engineering and computer science. We will also explore what makes good software, the process of professional software development, and the ethical responsibilities that come with being a software engineer.
 By the end of this chapter, you will have a comprehensive understanding of why software engineering is vital and the various aspects that make it a unique and indispensable field.
 
 ## 2. What is Software Engineering ?

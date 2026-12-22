@@ -70,6 +70,8 @@
 
 :root {
   color-scheme: light;
+  --grid-line: rgb(17 17 16 / 0.03);
+  --grid-line-strong: rgb(17 17 16 / 0.055);
 }
 
 :root[data-theme="dark"] {
@@ -85,6 +87,8 @@
   --color-pulse: #5fae70;
   --color-code-bg: #1b1a16;
   --color-code-fg: #e8e6df;
+  --grid-line: rgb(236 233 226 / 0.028);
+  --grid-line-strong: rgb(236 233 226 / 0.05);
 }
 
 @layer base {
@@ -118,6 +122,134 @@
 
   ::selection {
     @apply bg-ink text-bg;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* "Research paper, alive": graph paper, figures, live diagrams        */
+/* ------------------------------------------------------------------ */
+
+/* Graph-paper background: fine 24px grid with a stronger line every 5 cells */
+body {
+  background-image:
+    linear-gradient(var(--grid-line-strong) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line-strong) 1px, transparent 1px),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background-position: -1px -1px;
+}
+
+/* Figure frames get registration ticks on the corners, like a plotted figure */
+.figure-frame::before,
+.figure-frame::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  border-color: var(--color-accent);
+  border-style: solid;
+}
+
+.figure-frame::before {
+  top: -1px;
+  left: -1px;
+  border-width: 1px 0 0 1px;
+}
+
+.figure-frame::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 1px 1px 0;
+}
+
+/* Pipeline: a signal crosses the track; each node pings as it arrives */
+@keyframes pipeline-signal {
+  0% {
+    left: 0;
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  80% {
+    left: 100%;
+    opacity: 1;
+  }
+  88%,
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes pipeline-ping {
+  0% {
+    transform: scale(1.45);
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--color-accent) 22%, transparent);
+  }
+  18%,
+  100% {
+    transform: scale(1);
+    background: var(--color-bg);
+    border-color: var(--color-ink);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.pipeline-signal {
+  animation: pipeline-signal linear infinite;
+}
+
+.pipeline-node {
+  animation: pipeline-ping ease-out infinite;
+}
+
+/* Embedding map: points drift; hovering a cluster dims the rest */
+@keyframes embed-drift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  33% {
+    transform: translate(3px, -4px);
+  }
+  66% {
+    transform: translate(-3px, 2px);
+  }
+}
+
+.embed-drift {
+  animation: embed-drift 5s ease-in-out infinite;
+}
+
+.embed:has(.embed-cluster:hover) .embed-cluster:not(:hover) {
+  opacity: 0.22;
+}
+
+/* Section rule that draws itself in when the heading is revealed */
+.section-rule {
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s;
+}
+
+.is-seen .section-rule {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pipeline-signal,
+  .pipeline-node,
+  .embed-drift {
+    animation: none !important;
+  }
+
+  .section-rule {
+    transform: scaleX(1);
   }
 }
 
@@ -231,12 +363,12 @@
     list-style: decimal;
   }
 
-  .post-prose li {
+  .post-prose li:not(.widget *) {
     margin: 0.35em 0;
     padding-left: 0.2em;
   }
 
-  .post-prose li::marker {
+  .post-prose li:not(.widget *)::marker {
     color: var(--color-muted);
   }
 
@@ -426,5 +558,167 @@
     overflow-x: auto;
     overflow-y: hidden;
     padding: 0.4em 0;
+  }
+
+  /* Numbered display equations, (1), (2)…, like a paper. Hovering shows the copy affordance. */
+  .post-prose {
+    counter-reset: equation;
+  }
+
+  .post-prose .katex-display {
+    position: relative;
+    counter-increment: equation;
+    padding: 0.7em 3.2em;
+    border-radius: 4px;
+    transition: background-color 0.25s ease;
+  }
+
+  .post-prose .katex-display::after {
+    content: "(" counter(equation) ")";
+    position: absolute;
+    top: 50%;
+    right: 0.6em;
+    transform: translateY(-50%);
+    color: var(--color-muted);
+    font-family: var(--font-mono), monospace;
+    font-size: 12px;
+  }
+
+  .post-prose .katex-display:hover {
+    background: color-mix(in oklab, var(--color-bg-2) 75%, transparent);
+  }
+
+  .post-prose .katex-display .eq-copy {
+    position: absolute;
+    top: 0.45em;
+    left: 0.6em;
+    opacity: 0;
+    color: var(--color-muted);
+    font-family: var(--font-mono), monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transition: opacity 0.2s ease, color 0.2s ease;
+  }
+
+  .post-prose .katex-display:hover .eq-copy,
+  .post-prose .katex-display .eq-copy:focus-visible {
+    opacity: 1;
+  }
+
+  .post-prose .katex-display .eq-copy:hover {
+    color: var(--color-accent);
+  }
+
+  /* Equations write themselves in as they scroll into view (where supported). */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .post-prose .katex-display > .katex {
+        animation: equation-in linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 70%;
+      }
+    }
+  }
+
+  @media (max-width: 640px) {
+    .post-prose .katex-display {
+      padding: 0.7em 2.4em 0.7em 0.2em;
+    }
+  }
+
+  /* ---- Interactive figures (components/blog/widgets) ---- */
+  .widget-range {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 18px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .widget-range::-webkit-slider-runnable-track {
+    height: 2px;
+    background: var(--color-rule);
+    border-radius: 1px;
+  }
+
+  .widget-range::-moz-range-track {
+    height: 2px;
+    background: var(--color-rule);
+    border-radius: 1px;
+  }
+
+  .widget-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -6px;
+    border: 2px solid var(--color-accent);
+    border-radius: 50%;
+    background: var(--color-bg);
+    transition: transform 0.15s ease;
+  }
+
+  .widget-range::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--color-accent);
+    border-radius: 50%;
+    background: var(--color-bg);
+  }
+
+  .widget-range:active::-webkit-slider-thumb {
+    transform: scale(1.2);
+  }
+
+  .widget-range:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .widget-detail {
+    animation: widget-detail-in 0.35s ease both;
+  }
+
+  .widget-tree-children {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.3s ease;
+  }
+
+  .widget-tree-children.is-open {
+    grid-template-rows: 1fr;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .widget-detail {
+      animation: none;
+    }
+
+    .widget-tree-children {
+      transition: none;
+    }
+  }
+}
+
+@keyframes equation-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.2;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+@keyframes widget-detail-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

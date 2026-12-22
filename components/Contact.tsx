@@ -2,9 +2,9 @@ import Reveal from "@/components/Reveal";
 import Shell from "@/components/layout/Shell";
 import { btn, btnGhost, ctaRow, monoMeta, sectionTitle } from "@/lib/ui";
 import { cn } from "@/lib/cn";
-import { SHOW_UPWORK } from "@/lib/site";
+import { SHOW_RESUME, SHOW_UPWORK } from "@/lib/site";
 
-const LINKS = [
+const ALL_LINKS = [
   { label: "Cal.com", href: "https://cal.com/khairallah", text: "/khairallah" },
   {
     label: "Upwork",
@@ -19,6 +19,8 @@ const LINKS = [
   },
   { label: "Email", href: "mailto:hello@khairallah.dev", text: "hello@khairallah.dev" },
 ] as const;
+
+const LINKS = ALL_LINKS.filter((link) => SHOW_UPWORK || link.label !== "Upwork");
 
 export default function Contact() {
   return (
@@ -88,14 +90,16 @@ export default function Contact() {
                 </p>
               </div>
             ))}
-            <div>
-              <p className={cn(monoMeta, "mb-2")}>Resume</p>
-              <p className="font-mono text-[13px]">
-                <a href="#" aria-disabled="true">
-                  PDF, 2 pages ↓
-                </a>
-              </p>
-            </div>
+            {SHOW_RESUME && (
+              <div>
+                <p className={cn(monoMeta, "mb-2")}>Resume</p>
+                <p className="font-mono text-[13px]">
+                  <a href="#" aria-disabled="true">
+                    PDF, 2 pages ↓
+                  </a>
+                </p>
+              </div>
+            )}
           </address>
         </Reveal>
       </Shell>

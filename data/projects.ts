@@ -11,6 +11,7 @@ export const PROJECTS: Project[] = [
     year: "2026",
     role: "AI Engineer",
     href: "https://github.com/khairallah17/ai-agent-tickets-management",
+    pipeline: ["Ticket", "Classify", "Retrieve", "Draft", "Route", "Human"],
   },
   {
     n: "02",
@@ -22,5 +23,6 @@ export const PROJECTS: Project[] = [
     year: "2026",
     role: "Full-stack AI",
     href: "https://github.com/khairallah17/doc-intelligence",
+    pipeline: ["PDF", "Parse", "Chunk", "Embed", "Retrieve", "Stream"],
   },
 ];

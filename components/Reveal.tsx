@@ -61,7 +61,7 @@ export default function Reveal({
       ref={ref}
       className={cn(
         "transition-[opacity,transform] duration-[900ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:translate-y-0 motion-reduce:opacity-100",
-        seen ? "translate-y-0 opacity-100" : "translate-y-5 opacity-0",
+        seen ? "is-seen translate-y-0 opacity-100" : "translate-y-5 opacity-0",
         stagger &&
           "[&>*]:transition-[opacity,transform] [&>*]:duration-700 [&>*]:ease-[cubic-bezier(0.2,0.8,0.2,1)]",
         stagger && !seen && "[&>*]:translate-y-3.5 [&>*]:opacity-0",

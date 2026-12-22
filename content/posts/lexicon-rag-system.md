@@ -10,9 +10,9 @@ description: "A deep technical walkthrough of the RAG backend behind Lexicon, co
 Retrieval-Augmented Generation is one of those ideas that looks simple until
 you build it. The concept fits in a sentence: embed your documents, store the
 vectors, retrieve the most relevant chunks at query time, and pass them to a
-language model. The reality involves a chain of interdependent decisions —
-chunk size, embedding model, retrieval count, prompt design, streaming
-architecture — where getting any one wrong degrades the quality of every
+language model. The reality involves a chain of interdependent decisions
+(chunk size, embedding model, retrieval count, prompt design, streaming
+architecture) where getting any one wrong degrades the quality of every
 answer downstream.
 
 This post is a full technical walkthrough of the RAG backend I built for
@@ -28,23 +28,23 @@ the client in real time.
 
 A language model like GPT-4o has broad knowledge baked into its weights at
 training time, but it knows nothing about your specific PDF. You could paste
-the document directly into the prompt, but that breaks down quickly — a
+the document directly into the prompt, but that breaks down quickly: a
 200-page research paper is roughly 150,000 tokens, far beyond what fits in a
 context window and expensive to send on every question.
 
 RAG solves this with a two-phase approach:
 
 **Offline (ingestion):** Break the document into small overlapping chunks.
-Convert each chunk into a dense numeric vector — an *embedding* — using a
+Convert each chunk into a dense numeric vector (an *embedding*) using a
 model that maps semantically similar text to nearby points in vector space.
 Store those vectors in a database designed for fast nearest-neighbour search.
 
 **Online (retrieval + generation):** When a question arrives, embed it with
 the same model. Query the vector database for the chunks whose embeddings are
-closest to the question embedding. Pass only those chunks — typically 3–5 out
-of potentially thousands — to the language model as context.
+closest to the question embedding. Pass only those chunks (typically 3–5 out
+of potentially thousands) to the language model as context.
 
-```
+```widget rag-flow
 Question ──► Embed ──► Vector Search ──► Top-K Chunks
                                                │
                                                ▼
@@ -63,7 +63,7 @@ alongside each vector as metadata through the entire pipeline.
 
 The backend is a FastAPI application backed by three separate stores:
 
-```
+```widget lexicon-architecture
 ┌─────────────────────────────────────────────────────────┐
 │  FastAPI  (port 8000)                                   │
 │                                                         │
@@ -88,7 +88,7 @@ The backend is a FastAPI application backed by three separate stores:
   └──────────────────────┘  └─────────────────────────────┘
 ```
 
-PostgreSQL handles relational data — users, ownership, session history. ChromaDB
+PostgreSQL handles relational data: users, ownership, session history. ChromaDB
 handles the vector index and nearest-neighbour queries. The raw PDF files are
 stored on local disk (swappable for S3 via a storage service abstraction).
 
@@ -100,7 +100,7 @@ cannot enforce that a document belongs to a user.
 
 ### Project Layout
 
-```
+```widget file-tree
 backend/
 ├── app/
 │   ├── main.py           # FastAPI app, CORS, global exception handlers
@@ -158,7 +158,7 @@ def get_settings() -> Settings:
 
 `@lru_cache` ensures the `.env` file is parsed exactly once per process. Every
 router and service receives settings through `Depends(get_settings)` or a
-direct `get_settings()` call — never through global imports. This makes the
+direct `get_settings()` call, never through global imports. This makes the
 values easy to override in tests.
 
 ---
@@ -169,7 +169,7 @@ values easy to override in tests.
 
 Five tables with carefully designed cascade behaviour:
 
-```
+```widget delete-cascade
 users
   ├── collections (CASCADE delete)
   └── documents (CASCADE delete)
@@ -179,7 +179,7 @@ users
 ```
 
 Deleting a user removes everything they own. Deleting a collection removes the
-collection row and sets `collection_id = NULL` on its documents — the documents
+collection row and sets `collection_id = NULL` on its documents; the documents
 themselves survive.
 
 Every timestamp column uses `DateTime(timezone=True)` (TIMESTAMPTZ in Postgres)
@@ -253,7 +253,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 Migrations are hand-authored Alembic scripts with an async engine configured
 in `alembic/env.py`. Postgres DDL is transactional, so a failed migration rolls
-back completely and leaves the schema unchanged — a property SQLite does not
+back completely and leaves the schema unchanged, a property SQLite does not
 share and a reason to test migrations against a real Postgres instance.
 
 One trap to avoid: declaring `index=True` on a column inside `op.create_table()`
@@ -266,9 +266,9 @@ name raises `DuplicateTableError`. Use one approach, not both.
 
 The system uses two JWT tokens with different lifetimes:
 
-- **Access token** — 30 minutes, sent as `Authorization: Bearer` on every
+- **Access token**: 30 minutes, sent as `Authorization: Bearer` on every
   request
-- **Refresh token** — 7 days, used only to obtain a new access token
+- **Refresh token**: 7 days, used only to obtain a new access token
 
 Both tokens carry a `"type"` claim so the server can reject a refresh token
 presented to a protected route:
@@ -302,7 +302,7 @@ def verify_password(plain: str, hashed: str) -> bool:
     return bcrypt.checkpw(plain.encode(), hashed.encode())
 ```
 
-`passlib 1.7.4` is incompatible with `bcrypt 4.x` — it internally sends a
+`passlib 1.7.4` is incompatible with `bcrypt 4.x`: it internally sends a
 73-byte test password that `bcrypt 4.x` strictly rejects with a `ValueError`
 at startup. Calling `bcrypt` directly sidesteps this entirely.
 
@@ -348,7 +348,7 @@ async def upload_document(
 
 The pipeline runs through six steps.
 
-### Step 1 — Parse with PyMuPDF
+### Step 1: Parse with PyMuPDF
 
 ```python
 import fitz  # PyMuPDF
@@ -364,10 +364,10 @@ page_count = len(pdf)
 
 PyMuPDF is chosen over `pdfplumber` and `pypdf` because it handles
 multi-column layouts, embedded fonts, and compressed streams far more reliably.
-The page number is captured here — it will travel through chunking, embedding,
+The page number is captured here; it will travel through chunking, embedding,
 and storage, ultimately appearing as the citation in the UI.
 
-### Step 2 — Chunk with RecursiveCharacterTextSplitter
+### Step 2: Chunk with RecursiveCharacterTextSplitter
 
 A PDF page is rarely the right unit of retrieval. A dense 100-page annual report
 might have a single page covering 15 distinct topics. Splitting by page forces
@@ -403,17 +403,17 @@ characters. This hierarchy preserves as much semantic coherence as possible at
 each split.
 
 The 100-character overlap ensures that a sentence spanning a chunk boundary is
-not lost — both adjacent chunks include it, so retrieval can find it regardless
+not lost: both adjacent chunks include it, so retrieval can find it regardless
 of which chunk is returned.
 
 **Why 800 characters?** I initially used 1500 and found retrieved passages were
-too broad — the model received the right section but with enough surrounding
+too broad. The model received the right section but with enough surrounding
 noise that citations were imprecise. At 800, each chunk typically corresponds
 to 2–4 coherent paragraphs, which is the right density for a precise citation.
 Smaller (400) made answers feel choppy because a single concept was split across
 multiple chunks that were not always retrieved together.
 
-### Step 3 — Create the ChromaDB Collection
+### Step 3: Create the ChromaDB Collection
 
 Each document gets its own ChromaDB collection. The name is derived
 deterministically from the document UUID:
@@ -432,13 +432,13 @@ collection = await client.get_or_create_collection(
 rather than Euclidean distance. Cosine measures the *angle* between two vectors,
 not their magnitude. This is the correct choice for text embeddings: a long
 passage and a short passage expressing the same idea should be neighbours in
-vector space, but their magnitudes (proportional to text length) differ — which
+vector space, but their magnitudes (proportional to text length) differ, which
 would push them apart under Euclidean distance.
 
 Naming the collection after the document ID means the collection name can always
 be reconstructed from the document record. No separate mapping table is needed.
 
-### Step 4 — Embed in Batches
+### Step 4: Embed in Batches
 
 Each chunk is converted into a 1536-dimensional vector using OpenAI's
 `text-embedding-3-small`:
@@ -468,7 +468,7 @@ for batch_start in range(0, len(chunks), BATCH_SIZE):
 ```
 
 Batching at 100 chunks avoids hitting ChromaDB's per-request size limit. The
-IDs are deterministic strings rather than UUIDs — given the collection name and
+IDs are deterministic strings rather than UUIDs: given the collection name and
 a batch/chunk offset, you can reconstruct any ID, which simplifies debugging and
 idempotent re-ingestion.
 
@@ -479,7 +479,7 @@ embeddings but at 3x the cost and with a 3072-dimensional output that increases
 ChromaDB storage and query latency. For a document Q&A workload, `3-small` sits
 at the right point on the quality/cost curve.
 
-### Step 5 — Update Document Status
+### Step 5: Update Document Status
 
 ```python
 document.status = DocStatus.ready
@@ -493,7 +493,7 @@ The status field is what the frontend polls on. It transitions through four
 states: `uploading → processing → ready | failed`. Clients poll
 `GET /documents/{id}` every 2 seconds until the status leaves `processing`.
 
-### Step 6 — Error Handling
+### Step 6: Error Handling
 
 If any step fails, the document transitions to `failed` and the partial
 ChromaDB collection is deleted:
@@ -529,7 +529,7 @@ async def stream_rag_response(
     ...
 ```
 
-### Step 1 — Embed the Query
+### Step 1: Embed the Query
 
 ```python
 embeddings_model = OpenAIEmbeddings(
@@ -543,7 +543,7 @@ The query is embedded with the *same model* used during ingestion. This is
 non-negotiable: if the query and the document chunks live in different embedding
 spaces, nearest-neighbour search has no meaning.
 
-### Step 2 — Retrieve from ChromaDB
+### Step 2: Retrieve from ChromaDB
 
 ```python
 client = await get_chroma_client()
@@ -568,10 +568,10 @@ Four sits at the inflection point on this tradeoff for typical document Q&A.
 
 The distances are retrieved alongside the documents to enable a similarity
 score threshold. If all retrieved chunks have low similarity (high distance)
-to the query, it is a signal that the document may not contain an answer — the
+to the query, it is a signal that the document may not contain an answer, and the
 model should say so rather than hallucinate.
 
-### Step 3 — Build the Prompt
+### Step 3: Build the Prompt
 
 ```python
 context_blocks = []
@@ -598,22 +598,22 @@ messages = [
 
 Three design choices in the prompt are worth explaining:
 
-**"ONLY the information in the context"** — Without this constraint the model
+**"ONLY the information in the context"**: without this constraint the model
 draws on its training knowledge to fill gaps, producing fluent answers that are
 not grounded in the document. This is hallucination. Explicit constraint
 eliminates it.
 
-**Inline citation format `[Page X]`** — Instructing the model to cite inline
+**Inline citation format `[Page X]`**: instructing the model to cite inline
 after each claim (rather than in a references section at the end) means the
 citation appears next to the assertion it supports, making it easy to verify.
 The page number in the context block `[Page {page}]` is what the model reads
 and reproduces.
 
-**"Say so explicitly — do not guess"** — Without this, the model produces
+**"Say so explicitly; do not guess"**: without this, the model produces
 confident-sounding answers even when the context is insufficient. Explicit
 instruction to acknowledge uncertainty produces calibrated outputs.
 
-### Step 4 — Stream the Response
+### Step 4: Stream the Response
 
 ```python
 llm = ChatOpenAI(
@@ -642,7 +642,7 @@ arrive rather than waiting for the complete response. The first token typically
 arrives within 300–500ms of the request, versus 5–15 seconds for a full response
 on a long answer. The perceived latency difference for the user is significant.
 
-### Step 5 — Send Sources and Persist
+### Step 5: Send Sources and Persist
 
 After the full response is assembled, the retrieved sources are sent as a second
 SSE event, then the complete exchange is written to the database:
@@ -677,7 +677,7 @@ Sources are sent after the full response rather than before for one reason: the
 retrieval results are known before generation begins, but sending them first
 would require the client to buffer sources and match them to a response it has
 not yet received. Sending after the response keeps the client-side state machine
-simple — when the `sources` event arrives, the response text is complete.
+simple: when the `sources` event arrives, the response text is complete.
 
 ### The SSE Wire Format
 
@@ -715,7 +715,7 @@ data: [DONE]\n\n
 ```
 
 `X-Accel-Buffering: no` disables Nginx's response buffering, which would
-otherwise accumulate tokens and flush them in large batches — defeating the
+otherwise accumulate tokens and flush them in large batches, defeating the
 purpose of streaming.
 
 ---
@@ -746,7 +746,7 @@ async def get_user_document(
 
 When the document does not exist, we return 404, not 403. Returning 403 for a
 non-existent resource tells the attacker that the resource exists and they lack
-access — itself an information leak. 404 reveals nothing.
+access, which is itself an information leak. 404 reveals nothing.
 
 Because this is a FastAPI dependency, any route that declares
 `Depends(get_user_document)` gets the check automatically. There is no way to
@@ -814,7 +814,7 @@ Two non-obvious details:
 inside the API container refers to the API container itself, not to Postgres or
 ChromaDB. Connection strings must use service names (`postgres`, `chroma`). The
 `environment:` block in the API service overrides the `.env` file values at
-runtime — `.env` keeps `localhost` URLs for running the API outside Docker
+runtime. `.env` keeps `localhost` URLs for running the API outside Docker
 during development, and the `environment:` block replaces them inside Docker.
 Both coexist without conflict.
 
@@ -834,7 +834,7 @@ and crash on the first database query. The healthcheck polls `pg_isready` every
 ## 10. Testing Strategy
 
 The test suite uses an in-memory SQLite database via `aiosqlite`, so tests run
-with zero external dependencies — no Postgres, no ChromaDB, no OpenAI:
+with zero external dependencies (no Postgres, no ChromaDB, no OpenAI):
 
 ```python
 TEST_DB_URL = "sqlite+aiosqlite:///:memory:"
@@ -874,8 +874,8 @@ def mock_openai(mocker):
 ```
 
 This approach verifies that the routing, authentication, ownership checks,
-and database interactions are all correct — the parts most likely to contain
-bugs — without requiring any live infrastructure.
+and database interactions are all correct (the parts most likely to contain
+bugs) without requiring any live infrastructure.
 
 ---
 
@@ -888,7 +888,7 @@ similar text genuinely clusters together in vector space; lower-quality models
 do not, and no amount of retrieval tuning compensates.
 
 **Chunk size is the most impactful RAG hyperparameter.** At 1500-character
-chunks, retrieved passages are too broad — the model receives the right section
+chunks, retrieved passages are too broad: the model receives the right section
 but diluted with surrounding noise, producing imprecise citations. At 400
 characters, a single concept is often split across chunks that are not always
 retrieved together. 800 characters with 100-character overlap is the sweet spot
@@ -896,7 +896,7 @@ for typical dense document Q&A.
 
 **`expire_on_commit=False` is mandatory for async SQLAlchemy.** The default
 behaviour of expiring ORM attributes after a `commit()` causes implicit lazy
-loads on next attribute access. In async mode, lazy loading is not supported —
+loads on next attribute access. In async mode, lazy loading is not supported;
 it raises `MissingGreenlet`. The fix is `expire_on_commit=False` at the session
 factory level, not a workaround per query.
 
@@ -916,7 +916,7 @@ tests (which mock auth) and only surfaces in production.
 **Cosine similarity, not Euclidean distance, for text embeddings.** Euclidean
 distance penalises longer chunks because more words produce a larger vector
 magnitude, increasing distance regardless of semantic content. Cosine
-normalises by magnitude and measures only the angle between vectors —
+normalises by magnitude and measures only the angle between vectors,
 corresponding directly to semantic relatedness. Always configure ChromaDB with
 `{"hnsw:space": "cosine"}`.
 
@@ -928,14 +928,14 @@ behaviour.
 
 **Temperature 0 for factual retrieval.** Higher temperature introduces
 variation that has no benefit when the task is to accurately report what is
-in a document. `temperature=0` selects the most probable token at each step —
+in a document. `temperature=0` selects the most probable token at each step,
 which, for a well-constrained factual prompt, is also the most accurate.
 
 ---
 
 ## Conclusion
 
-RAG is not magic — it is a careful pipeline where every step has a measurable
+RAG is not magic: it is a careful pipeline where every step has a measurable
 impact on output quality. Parsing quality determines what text the embeddings
 represent. Chunk size determines how focused each retrieval unit is. The
 embedding model determines how well semantic similarity maps to vector proximity.

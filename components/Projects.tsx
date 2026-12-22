@@ -2,12 +2,13 @@ import { PROJECTS } from "@/data/projects";
 import Reveal from "@/components/Reveal";
 import Shell from "@/components/layout/Shell";
 import SectionHead from "@/components/ui/SectionHead";
+import Pipeline from "@/components/science/Pipeline";
 import { monoMeta, sectionPadding } from "@/lib/ui";
 import { cn } from "@/lib/cn";
 
 const projectLink = cn(
-  "group/project relative grid items-start gap-4 border-b border-rule py-6 transition-[padding] duration-300 max-[900px]:grid-cols-[40px_1fr_24px] max-[900px]:gap-4 max-[900px]:py-6",
-  "md:grid-cols-[60px_1.4fr_1fr_1fr_90px] md:gap-8 md:py-9",
+  "group/project relative grid items-start gap-6 border-b border-rule py-9 transition-[padding] duration-300",
+  "md:grid-cols-[90px_1fr] lg:grid-cols-[90px_1fr_minmax(0,440px)] lg:gap-10",
   "before:absolute before:top-0 before:bottom-0 before:left-0 before:w-[3px] before:origin-top before:scale-y-0 before:bg-accent before:transition-transform before:duration-300 before:ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:pl-4 hover:before:scale-y-100"
 );
 
@@ -15,7 +16,7 @@ export default function Projects() {
   return (
     <section id="work" aria-labelledby="work-heading" className={sectionPadding}>
       <Shell>
-        <SectionHead num="02" title="Selected" italic="work." id="work-heading" />
+        <SectionHead num="02" title="Selected" italic="work." id="work-heading" label="Experiments" />
         <ul className="m-0 list-none border-t border-rule p-0">
           {PROJECTS.map((p) => (
             <li key={p.n} className="list-none">
@@ -28,54 +29,54 @@ export default function Projects() {
                     rel="noopener noreferrer"
                     aria-label={`${p.name}: ${p.italic} (opens in new tab)`}
                   >
-                    <span className={cn(monoMeta, "pt-1.5 text-xs normal-case")} aria-hidden="true">
-                      {p.n}
-                    </span>
-                    <div className="max-[900px]:col-span-1">
-                      <h3 className="mb-2 font-serif text-[32px] font-light leading-[1.05] tracking-tight [font-variation-settings:'SOFT'_50] [&_em]:italic [&_em]:text-muted [&_em]:[font-variation-settings:'SOFT'_100,'WONK'_1]">
+                    <div className={cn(monoMeta, "flex gap-4 pt-1.5 md:flex-col md:gap-1.5")} aria-hidden="true">
+                      <span className="text-accent">Exp. {p.n}</span>
+                      <span>{p.year}</span>
+                    </div>
+
+                    <div>
+                      <h3 className="mb-3 pr-10 font-serif text-[clamp(26px,3vw,34px)] font-light leading-[1.08] tracking-tight [font-variation-settings:'SOFT'_50] [&_em]:italic [&_em]:text-muted [&_em]:[font-variation-settings:'SOFT'_100,'WONK'_1]">
                         {p.name}: <em>{p.italic}</em>
                       </h3>
-                      <p className="m-0 max-w-[36ch] text-pretty text-[15px] text-ink-soft">
-                        {p.blurb}
-                      </p>
-                      <ul
-                        className="m-0 flex list-none flex-wrap gap-1.5 pt-1.5 max-[900px]:col-start-2"
-                        aria-label="Technologies"
-                      >
+                      <p className="mb-5 max-w-[52ch] text-pretty text-[15px] leading-relaxed text-ink-soft">{p.blurb}</p>
+                      <dl className="mb-4 flex flex-wrap gap-x-8 gap-y-1 font-mono text-[11px] tracking-widest uppercase">
+                        <div className="flex gap-2">
+                          <dt className="text-muted">Role</dt>
+                          <dd className="m-0 text-ink">{p.role}</dd>
+                        </div>
+                        <div className="flex gap-2">
+                          <dt className="text-muted">Source</dt>
+                          <dd className="m-0 text-ink">GitHub ↗</dd>
+                        </div>
+                      </dl>
+                      <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0" aria-label="Technologies">
                         {p.stack.map((s) => (
                           <li key={s} className="list-none">
-                            <span className="rounded-full border border-rule px-2.5 py-1 font-mono text-[11px] tracking-wide text-muted">
+                            <span className="inline-block rounded-full border border-rule px-2.5 py-1 font-mono text-[11px] tracking-wide text-muted transition-colors duration-200 group-hover/project:border-ink/40">
                               {s}
                             </span>
                           </li>
                         ))}
                       </ul>
                     </div>
-                    <div className={cn(monoMeta, "pt-1.5 max-[900px]:col-start-2")}>
-                      <span className="mb-1 block text-ink">{p.year}</span>
-                      {p.role}
-                    </div>
-                    <div className={cn(monoMeta, "pt-1.5 max-[900px]:col-start-2 max-[900px]:hidden md:block")}>
-                      <span className="mb-1 block text-ink">Repo</span>
-                      github
-                    </div>
+
+                    {p.pipeline && (
+                      <div className="md:col-start-2 lg:col-start-auto">
+                        <div className="figure-frame relative rounded-[3px] border border-rule bg-bg/60 px-3 pt-3 pb-2">
+                          <p className="m-0 mb-1 font-mono text-[9px] tracking-[0.16em] text-muted uppercase">
+                            System diagram · data flow →
+                          </p>
+                          <Pipeline steps={p.pipeline} />
+                        </div>
+                      </div>
+                    )}
+
                     <span
-                      className="flex items-start justify-end pt-1 group-hover/project:[&_svg]:translate-x-1 group-hover/project:[&_svg]:-translate-y-1"
+                      className="absolute top-9 right-0 transition-[right] duration-300 group-hover/project:[&_svg]:translate-x-1 group-hover/project:[&_svg]:-translate-y-1 lg:hidden"
                       aria-hidden="true"
                     >
-                      <svg
-                        width="22"
-                        height="22"
-                        viewBox="0 0 22 22"
-                        fill="none"
-                        className="transition-transform duration-200"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M5 17 L17 5 M8 5 H17 V14"
-                          stroke="currentColor"
-                          strokeWidth="1.2"
-                        />
+                      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" className="transition-transform duration-200">
+                        <path d="M5 17 L17 5 M8 5 H17 V14" stroke="currentColor" strokeWidth="1.2" />
                       </svg>
                     </span>
                   </a>

@@ -5,6 +5,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import PostEnhancements from "@/components/blog/PostEnhancements";
 import TableOfContents from "@/components/blog/TableOfContents";
+import PostWidget from "@/components/blog/widgets/PostWidget";
 import { getAllPosts, getPost, getPostSlugs } from "@/lib/posts";
 import { toIsoDate } from "@/lib/dates";
 import { monoMeta, sectionTitle, shell } from "@/lib/ui";
@@ -88,11 +89,15 @@ export default async function PostPage({ params }: PageProps) {
               </p>
             </header>
 
-            <div
-              id="post-body"
-              className="post-prose"
-              dangerouslySetInnerHTML={{ __html: post.html }}
-            />
+            <div id="post-body" className="post-prose">
+              {post.segments.map((seg, i) =>
+                seg.type === "html" ? (
+                  <div key={i} className="contents" dangerouslySetInnerHTML={{ __html: seg.html }} />
+                ) : (
+                  <PostWidget key={i} name={seg.name} props={seg.props} fallback={seg.fallback} />
+                )
+              )}
+            </div>
             <PostEnhancements targetId="post-body" />
 
             {post.tags.length > 0 && (
